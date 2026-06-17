@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACME EV Control Center</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: rgba(255, 252, 246, 0.86);
+      --panel-strong: #fffaf2;
+      --ink: #1d2a39;
+      --muted: #6b7280;
+      --line: rgba(29, 42, 57, 0.14);
+      --accent: #d2552d;
+      --accent-dark: #a53f20;
+      --teal: #0e6f73;
+      --gold: #f2b14a;
+      --success: #198754;
+      --danger: #b42318;
+      --shadow: 0 24px 60px rgba(29, 42, 57, 0.12);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Bahnschrift, "Aptos", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(242, 177, 74, 0.36), transparent 28%),
+        radial-gradient(circle at 80% 10%, rgba(14, 111, 115, 0.18), transparent 24%),
+        linear-gradient(140deg, #f7f2e9 0%, #efe3d2 48%, #f7f4ee 100%);
+      min-height: 100vh;
+    }
+
+    .page-shell {
+      width: min(1220px, calc(100% - 32px));
+      margin: 24px auto 40px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(11, 77, 82, 0.95), rgba(22, 33, 52, 0.95));
+      border-radius: 30px;
+      padding: 34px 34px 28px;
+      color: #f8fafc;
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -100px auto;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(242, 177, 74, 0.65), transparent 68%);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 0.78rem;
+      color: rgba(248, 250, 252, 0.78);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.8rem);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr;
+      gap: 24px;
+      align-items: end;
+    }
+
+    .hero p {
+      max-width: 720px;
+      margin: 16px 0 0;
+      color: rgba(248, 250, 252, 0.82);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(120px, 1fr));
+      gap: 12px;
+      z-index: 1;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.68);
+      margin-bottom: 10px;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    .content-grid {
+      display: grid;
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .panel-inner {
+      padding: 22px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel h2,
+    .panel h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtle {
+      color: var(--muted);
+      margin: 8px 0 0;
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      background: rgba(14, 111, 115, 0.08);
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 4px rgba(14, 111, 115, 0.12);
+    }
+
+    .status-ok {
+      background: rgba(25, 135, 84, 0.12);
+      color: var(--success);
+    }
+
+    .status-bad {
+      background: rgba(180, 35, 24, 0.12);
+      color: var(--danger);
+    }
+
+    .field-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .field-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid rgba(29, 42, 57, 0.16);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      padding: 13px 14px;
+      font: inherit;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: rgba(210, 85, 45, 0.6);
+      box-shadow: 0 0 0 4px rgba(210, 85, 45, 0.12);
+      transform: translateY(-1px);
+    }
+
+    textarea {
+      min-height: 168px;
+      resize: vertical;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 20px rgba(29, 42, 57, 0.12);
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, var(--accent), #eb7a3a);
+      color: white;
+    }
+
+    .secondary-btn {
+      background: #fff5e7;
+      color: var(--accent-dark);
+      border: 1px solid rgba(210, 85, 45, 0.16);
+    }
+
+    .ghost-btn {
+      background: rgba(14, 111, 115, 0.08);
+      color: var(--teal);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .main-stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .tabs-shell {
+      display: grid;
+      gap: 18px;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
+      border: 1px solid rgba(29, 42, 57, 0.1);
+      min-width: 132px;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), #eb7a3a);
+      color: white;
+      box-shadow: 0 18px 30px rgba(210, 85, 45, 0.22);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .wide-card {
+      grid-column: 1 / -1;
+    }
+
+    .helper-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .helper-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      background: #fff7ec;
+      border: 1px solid rgba(242, 177, 74, 0.34);
+      color: #9b6405;
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      font-weight: 700;
+    }
+
+    .result-block {
+      background: #18202b;
+      color: #d6f0ff;
+      border-radius: 18px;
+      padding: 14px;
+      min-height: 170px;
+      overflow: auto;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .activity-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .activity-item {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(29, 42, 57, 0.1);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .activity-item strong {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 4px;
+    }
+
+    .activity-item span {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .split-inputs {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 12px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .summary-card {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(29, 42, 57, 0.08);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .summary-card strong {
+      display: block;
+      font-size: 1.25rem;
+      margin-top: 8px;
+    }
+
+    .summary-card span {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .token-preview {
+      background: #fff7ec;
+      border: 1px dashed rgba(210, 85, 45, 0.24);
+      border-radius: 18px;
+      padding: 12px 14px;
+      color: #8d4e1c;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      word-break: break-all;
+    }
+
+    .mini-note {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 1024px) {
+      .hero-grid,
+      .content-grid,
+      .cards-grid,
+      .split-inputs,
+      .overview-grid,
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-shell {
+        width: min(100% - 20px, 1220px);
+        margin-top: 12px;
+      }
+
+      .hero,
+      .panel-inner {
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 2.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow">Arquitectura de Datos · Demo operativa</p>
+          <h1>ACME EV Control Center</h1>
+          <p>
+            Una interfaz simple para presentar la arquitectura: autenticación,
+            carga de telemetría JSON, consulta GPS por vehículo y monitoreo de estados por sucursal.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <article class="stat">
+            <span class="stat-label">Backend</span>
+            <span class="stat-value" id="api-status-text">Comprobando...</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">Sesión activa</span>
+            <span class="stat-value" id="session-role">Sin login</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">Rol actual</span>
+            <span class="stat-value" id="token-role">—</span>
+          </article>
+          <article class="stat">
+            <span class="stat-label">Vehículo demo</span>
+            <span class="stat-value">EV-ACME-10243</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <div class="tabs-shell">
+        <article class="panel">
+          <div class="panel-inner">
+            <div class="panel-title">
+              <h2>Centro de demostración</h2>
+              <span id="health-pill" class="status-pill">
+                <span class="status-dot"></span>
+                Verificando
+              </span>
+            </div>
+            <p class="subtle">
+              Navega por pestañas para presentar el sistema paso a paso: estado, sesión, ingesta y recuperación de información.
+            </p>
+            <div class="tab-bar" style="margin-top: 18px;">
+              <button class="tab-btn active" data-tab="overview">Resumen</button>
+              <button class="tab-btn" data-tab="auth">Autenticación</button>
+              <button class="tab-btn" data-tab="ingest">Ingesta</button>
+              <button class="tab-btn" data-tab="gps">GPS</button>
+              <button class="tab-btn" data-tab="states">Sucursales</button>
+              <button class="tab-btn" data-tab="console">Consola</button>
+            </div>
+          </div>
+        </article>
+
+        <section class="tab-panel active" data-panel="overview">
+          <div class="overview-grid">
+            <article class="panel">
+              <div class="panel-inner">
+                <div class="panel-title">
+                  <h3>Estado del sistema</h3>
+                </div>
+                <p class="subtle">
+                  Esta vista resume la salud del backend y da acceso rápido a Swagger para inspección técnica.
+                </p>
+                <div class="helper-strip">
+                  <span class="helper-chip">Kafka + Streaming</span>
+                  <span class="helper-chip">SQL + NoSQL</span>
+                  <span class="helper-chip">JWT + RBAC</span>
+                </div>
+                <div class="summary-grid">
+                  <div class="summary-card">
+                    <span>Backend</span>
+                    <strong id="api-status-text">Comprobando...</strong>
+                  </div>
+                  <div class="summary-card">
+                    <span>Sesión activa</span>
+                    <strong id="session-role">Sin login</strong>
+                  </div>
+                  <div class="summary-card">
+                    <span>Rol actual</span>
+                    <strong id="token-role">—</strong>
+                  </div>
+                </div>
+                <div class="btn-row" style="margin-top: 16px;">
+                  <button class="ghost-btn" id="refresh-health-btn">Actualizar salud</button>
+                  <button class="secondary-btn" id="open-swagger-btn">Abrir Swagger</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-inner">
+                <div class="panel-title">
+                  <h3>Actividad reciente</h3>
+                </div>
+                <div class="activity-list" id="activity-list">
+                  <div class="activity-item">
+                    <strong>Esperando acciones</strong>
+                    <span>Los últimos eventos de UI aparecerán aquí.</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="auth">
+          <div class="cards-grid">
+            <article class="panel">
+              <div class="panel-inner">
+                <div class="panel-title">
+                  <h3>Inicio de sesión</h3>
+                </div>
+                <div class="field-grid">
+                  <div class="field-row">
+                    <label for="username">Usuario</label>
+                    <select id="username">
+                      <option value="admin">admin</option>
+                      <option value="owner_ana">owner_ana</option>
+                      <option value="owner_luis">owner_luis</option>
+                      <option value="owner_maria">owner_maria</option>
+                      <option value="owner_demo_ev">owner_demo_ev</option>
+                      <option value="branch_gt">branch_gt</option>
+                      <option value="branch_mx">branch_mx</option>
+                      <option value="branch_cr">branch_cr</option>
+                    </select>
+                  </div>
+                  <div class="field-row">
+                    <label for="password">Contraseña</label>
+                    <input id="password" type="password" value="admin123">
+                  </div>
+                  <div class="btn-row">
+                    <button class="primary-btn" id="login-btn">Generar token</button>
+                    <button class="secondary-btn" id="logout-btn">Limpiar sesión</button>
+                  </div>
+                  <p class="mini-note">
+                    Usa `admin / admin123` para publicar eventos, `owner_ana / owner123` para GPS y `branch_gt / branch123` para estados.
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-inner">
+                <div class="panel-title">
+                  <h3>Sesión actual</h3>
+                </div>
+                <p class="subtle">
+                  El token se guarda localmente en el navegador para facilitar la demo entre pestañas y recargas.
+                </p>
+                <div class="token-preview" id="token-preview">
+                  Sin token cargado.
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="ingest">
+          <div class="cards-grid">
+            <article class="panel">
+              <div class="panel-inner">
+                <div class="panel-title">
+                  <h3>Ingesta JSON</h3>
+                </div>
+                <p class="subtle">
+                  Envía eventos exactamente en el formato que llega desde el vehículo.
+                </p>
+                <p class="mini-note">
+                  La ingesta está protegida: solo funciona con la sesión `admin`.
+                </p>
+                <div class="btn-row" style="margin: 14px 0 12px;">
+                  <button class="ghost-btn" id="use-admin-login">Usar admin</button>
+                  <button class="secondary-btn" id="load-gps-example">Cargar ejemplo GPS</button>
+                  <button class="secondary-btn" id="load-state-example">Cargar ejemplo Estado</button>
+                </div>
+                <div class="field-row">
+                  <label for="ingest-payload">Payload JSON</label>
+                  <textarea id="ingest-payload"></textarea>
+                </div>
+                <div class="btn-row" style="margin-top: 14px;">
+                  <button class="primary-btn" id="send-ingest-btn">Publicar evento</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-inner">
+                <div class="panel-title">
+                  <h3>Catálogo y atajos</h3>
+                </div>
+                <p class="subtle">
+                  Úsalo para revisar los VIN visibles según el rol autenticado y rellenar consultas rápidamente.
+                </p>
+                <div class="btn-row" style="margin: 14px 0 12px;">
+                  <button class="ghost-btn" id="load-vehicles-btn">Consultar vehículos</button>
+                  <button class="secondary-btn" id="use-demo-vin-btn">Usar VIN demo</button>
+                </div>
+                <div class="result-block" id="vehicles-result">Inicia sesión y luego pulsa "Consultar vehículos".</div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="gps">
+          <article class="panel">
+            <div class="panel-inner">
+              <div class="panel-title">
+                <h3>Consulta GPS</h3>
+              </div>
+              <div class="split-inputs">
+                <div class="field-row">
+                  <label for="gps-vin">VIN</label>
+                  <input id="gps-vin" value="EV-ACME-10243">
+                </div>
+                <div class="field-row">
+                  <label for="gps-limit">Límite</label>
+                  <input id="gps-limit" type="number" min="1" max="500" value="10">
+                </div>
+              </div>
+              <div class="btn-row" style="margin-top: 14px;">
+                <button class="primary-btn" id="fetch-gps-btn">Consultar GPS</button>
+              </div>
+              <div class="result-block" id="gps-result" style="margin-top: 14px;">Sin consulta todavía.</div>
+            </div>
+          </article>
+        </section>
+
+        <section class="tab-panel" data-panel="states">
+          <article class="panel">
+            <div class="panel-inner">
+              <div class="panel-title">
+                <h3>Consulta por sucursal</h3>
+              </div>
+              <div class="split-inputs">
+                <div class="field-row">
+                  <label for="branch-id">Sucursal</label>
+                  <input id="branch-id" type="number" min="1" value="1">
+                </div>
+                <div class="field-row">
+                  <label for="branch-hours">Horas</label>
+                  <input id="branch-hours" type="number" min="1" max="168" value="24">
+                </div>
+              </div>
+              <div class="field-row" style="margin-top: 12px;">
+                <label for="branch-limit">Límite por vehículo</label>
+                <input id="branch-limit" type="number" min="1" max="500" value="20">
+              </div>
+              <div class="btn-row" style="margin-top: 14px;">
+                <button class="primary-btn" id="fetch-states-btn">Consultar estados</button>
+              </div>
+              <div class="result-block" id="states-result" style="margin-top: 14px;">Sin consulta todavía.</div>
+            </div>
+          </article>
+        </section>
+
+        <section class="tab-panel" data-panel="console">
+          <article class="panel">
+            <div class="panel-inner">
+              <div class="panel-title">
+                <h3>Consola de respuestas</h3>
+              </div>
+              <p class="subtle">
+                Muestra la última respuesta relevante para facilitar la demo durante la presentación.
+              </p>
+              <div class="result-block" id="console-result">Lista para mostrar resultados.</div>
+            </div>
+          </article>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function freshIso(minutesOffset = 0) {
+      return new Date(Date.now() + minutesOffset * 60000).toISOString();
+    }
+
+    function buildGpsExample() {
+      return {
+        id_vehiculo: "EV-ACME-10243",
+        timestamp: freshIso(),
+        tipo_trama: "GPS",
+        telemetria: {
+          latitud: 14.6349,
+          longitud: -90.5069
+        }
+      };
+    }
+
+    function buildStateExample() {
+      return {
+        id_vehiculo: "EV-ACME-10243",
+        timestamp: freshIso(1),
+        tipo_trama: "ESTADO",
+        telemetria: {
+          estado_bateria_porcentaje: 78,
+          encendido: true,
+          codigo_problema: "000",
+          kilometraje: 12450.3
+        }
+      };
+    }
+
+    const storageKey = "acme-ev-demo-session";
+    const demoPasswords = {
+      admin: "admin123",
+      owner_ana: "owner123",
+      owner_luis: "owner123",
+      owner_maria: "owner123",
+      owner_demo_ev: "demo123",
+      branch_gt: "branch123",
+      branch_mx: "branch123",
+      branch_cr: "branch123"
+    };
+    const elements = {
+      healthPill: document.getElementById("health-pill"),
+      apiStatusText: document.getElementById("api-status-text"),
+      sessionRole: document.getElementById("session-role"),
+      tokenRole: document.getElementById("token-role"),
+      tokenPreview: document.getElementById("token-preview"),
+      username: document.getElementById("username"),
+      password: document.getElementById("password"),
+      ingestPayload: document.getElementById("ingest-payload"),
+      vehiclesResult: document.getElementById("vehicles-result"),
+      gpsResult: document.getElementById("gps-result"),
+      statesResult: document.getElementById("states-result"),
+      consoleResult: document.getElementById("console-result"),
+      activityList: document.getElementById("activity-list"),
+      gpsVin: document.getElementById("gps-vin"),
+      gpsLimit: document.getElementById("gps-limit"),
+      branchId: document.getElementById("branch-id"),
+      branchHours: document.getElementById("branch-hours"),
+      branchLimit: document.getElementById("branch-limit")
+    };
+
+    let session = loadSession();
+    setDefaultPayload(buildGpsExample());
+    syncSessionUI();
+    checkHealth();
+
+    document.getElementById("refresh-health-btn").addEventListener("click", checkHealth);
+    document.getElementById("open-swagger-btn").addEventListener("click", () => {
+      window.open("/docs", "_blank");
+    });
+    document.getElementById("load-gps-example").addEventListener("click", () => setDefaultPayload(buildGpsExample()));
+    document.getElementById("load-state-example").addEventListener("click", () => setDefaultPayload(buildStateExample()));
+    document.getElementById("use-admin-login").addEventListener("click", () => {
+      elements.username.value = "admin";
+      syncSelectedPassword();
+      activateTab("auth");
+      pushActivity("Credenciales admin preparadas", "Haz login como admin para habilitar la ingesta.");
+    });
+    document.getElementById("use-demo-vin-btn").addEventListener("click", () => {
+      elements.gpsVin.value = "EV-ACME-10243";
+      pushActivity("VIN demo aplicado", "Se cargó EV-ACME-10243 en la consulta GPS.");
+    });
+    document.getElementById("login-btn").addEventListener("click", login);
+    document.getElementById("logout-btn").addEventListener("click", logout);
+    document.getElementById("send-ingest-btn").addEventListener("click", sendIngest);
+    document.getElementById("load-vehicles-btn").addEventListener("click", fetchVehicles);
+    document.getElementById("fetch-gps-btn").addEventListener("click", fetchGps);
+    document.getElementById("fetch-states-btn").addEventListener("click", fetchStates);
+    elements.username.addEventListener("change", syncSelectedPassword);
+    document.querySelectorAll(".tab-btn").forEach((button) => {
+      button.addEventListener("click", () => activateTab(button.dataset.tab));
+    });
+    syncSelectedPassword();
+
+    function loadSession() {
+      try {
+        const value = localStorage.getItem(storageKey);
+        return value ? JSON.parse(value) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveSession() {
+      if (session) {
+        localStorage.setItem(storageKey, JSON.stringify(session));
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+    }
+
+    function syncSessionUI() {
+      if (!session) {
+        elements.sessionRole.textContent = "Sin login";
+        elements.tokenRole.textContent = "—";
+        elements.tokenPreview.textContent = "Sin token cargado.";
+        return;
+      }
+
+      elements.sessionRole.textContent = session.username;
+      elements.tokenRole.textContent = session.role;
+      const preview = `${session.token.slice(0, 42)}...${session.token.slice(-18)}`;
+      elements.tokenPreview.textContent = preview;
+    }
+
+    function setDefaultPayload(payload) {
+      elements.ingestPayload.value = JSON.stringify(payload, null, 2);
+    }
+
+    function syncSelectedPassword() {
+      const selected = elements.username.value;
+      const suggestedPassword = demoPasswords[selected];
+      if (suggestedPassword) {
+        elements.password.value = suggestedPassword;
+      }
+    }
+
+    function pushActivity(title, detail) {
+      const item = document.createElement("div");
+      item.className = "activity-item";
+      item.innerHTML = `<strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span>`;
+      elements.activityList.prepend(item);
+
+      if (elements.activityList.children.length > 5) {
+        elements.activityList.removeChild(elements.activityList.lastChild);
+      }
+    }
+
+    function setConsole(label, payload) {
+      const text = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+      elements.consoleResult.textContent = `${label}\n\n${text}`;
+    }
+
+    function activateTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.dataset.panel === tabName);
+      });
+    }
+
+    async function checkHealth() {
+      elements.healthPill.className = "status-pill";
+      elements.healthPill.innerHTML = '<span class="status-dot"></span>Verificando';
+
+      try {
+        const response = await fetch("/health");
+        const payload = await response.json();
+
+        if (!response.ok) {
+          throw new Error(payload.detail || "Health check no disponible");
+        }
+
+        elements.healthPill.className = "status-pill status-ok";
+        elements.healthPill.innerHTML = '<span class="status-dot"></span>Operativo';
+        elements.apiStatusText.textContent = "Online";
+        setConsole("Estado del backend", payload);
+      } catch (error) {
+        elements.healthPill.className = "status-pill status-bad";
+        elements.healthPill.innerHTML = '<span class="status-dot"></span>Con error';
+        elements.apiStatusText.textContent = "Offline";
+        setConsole("Error de salud", { detail: error.message });
+      }
+    }
+
+    async function login() {
+      const username = elements.username.value;
+      const password = elements.password.value;
+
+      const payload = { username, password };
+      const response = await fetch("/api/v1/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json();
+      setConsole("Respuesta de login", data);
+
+      if (!response.ok) {
+        pushActivity("Login fallido", data.detail || "Revisa credenciales.");
+        return;
+      }
+
+      session = {
+        token: data.access_token,
+        username,
+        role: data.role
+      };
+      saveSession();
+      syncSessionUI();
+      pushActivity("Login exitoso", `Sesión iniciada como ${username} (${data.role}).`);
+    }
+
+    function logout() {
+      session = null;
+      saveSession();
+      syncSessionUI();
+      pushActivity("Sesión limpiada", "Se eliminó el token local del navegador.");
+      setConsole("Sesión", "Token eliminado.");
+    }
+
+    async function sendIngest() {
+      if (!session?.token) {
+        pushActivity("Acción bloqueada", "Necesitas iniciar sesión como admin para ingerir eventos.");
+        activateTab("auth");
+        setConsole("Ingesta bloqueada", { detail: "Inicia sesión como admin antes de publicar eventos." });
+        return;
+      }
+
+      if (session.role !== "admin") {
+        pushActivity("Permiso insuficiente", `La sesión actual es ${session.role}. La ingesta requiere admin.`);
+        activateTab("auth");
+        setConsole("Ingesta rechazada", { detail: "Solo admin puede publicar eventos." });
+        return;
+      }
+
+      let payload;
+      try {
+        payload = JSON.parse(elements.ingestPayload.value);
+      } catch (error) {
+        setConsole("JSON inválido", { detail: error.message });
+        pushActivity("JSON inválido", "Corrige el payload antes de enviarlo.");
+        return;
+      }
+
+      const response = await apiFetch("/api/v1/ingest", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+
+      setConsole("Respuesta de ingesta", response.data);
+      pushActivity(
+        response.ok ? "Evento publicado" : "Error de ingesta",
+        response.ok
+          ? `${response.data.event_type} para ${response.data.vehicle_id} enviado a ${response.data.topic}.`
+          : response.data.detail || "No fue posible publicar el evento."
+      );
+    }
+
+    async function fetchVehicles() {
+      const response = await apiFetch("/api/v1/vehicles");
+      elements.vehiclesResult.textContent = JSON.stringify(response.data, null, 2);
+      setConsole("Consulta de vehículos", response.data);
+      pushActivity(
+        response.ok ? "Vehículos consultados" : "Error consultando vehículos",
+        response.ok
+          ? `Se recuperaron ${response.data.count} vehículos visibles para el rol actual.`
+          : response.data.detail || "Necesitas autenticarte primero."
+      );
+    }
+
+    async function fetchGps() {
+      const vin = elements.gpsVin.value.trim();
+      const limit = elements.gpsLimit.value.trim() || "10";
+      const response = await apiFetch(`/api/v1/vehicle/${encodeURIComponent(vin)}/gps?limit=${encodeURIComponent(limit)}`);
+      elements.gpsResult.textContent = JSON.stringify(response.data, null, 2);
+      setConsole("Consulta GPS", response.data);
+      pushActivity(
+        response.ok ? "GPS consultado" : "Error consultando GPS",
+        response.ok
+          ? `${response.data.count} registros devueltos para ${vin}.`
+          : response.data.detail || "No fue posible recuperar el GPS."
+      );
+    }
+
+    async function fetchStates() {
+      const branchId = elements.branchId.value.trim() || "1";
+      const hours = elements.branchHours.value.trim() || "24";
+      const limit = elements.branchLimit.value.trim() || "20";
+      const response = await apiFetch(
+        `/api/v1/branch/${encodeURIComponent(branchId)}/states?hours=${encodeURIComponent(hours)}&limit_per_vehicle=${encodeURIComponent(limit)}`
+      );
+      elements.statesResult.textContent = JSON.stringify(response.data, null, 2);
+      setConsole("Consulta de estados", response.data);
+      pushActivity(
+        response.ok ? "Estados consultados" : "Error consultando estados",
+        response.ok
+          ? `${response.data.count} registros retornados para la sucursal ${branchId}.`
+          : response.data.detail || "No fue posible consultar estados."
+      );
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      };
+
+      if (session?.token) {
+        headers.Authorization = `Bearer ${session.token}`;
+      }
+
+      const response = await fetch(url, { ...options, headers });
+      const data = await response.json().catch(() => ({ detail: "Respuesta no JSON" }));
+      return { ok: response.ok, data };
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll("\"", "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+  </script>
+</body>
+</html>
